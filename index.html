@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgileTracker - Sistema de Seguimiento Ágil</title>
+    <meta name="description" content="Sistema de gestión ágil de prioridades tipo Kanban/Scrumban">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- SortableJS para drag & drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    
+    <!-- Estilos -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="logo">🚀</div>
+                <h1>AgileTracker</h1>
+                <p>Sistema de Seguimiento Ágil de Prioridades</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" placeholder="tu@email.com" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <span>Iniciar Sesión</span>
+                    <span class="loading-spinner hidden"></span>
+                </button>
+                <p class="login-error hidden" id="loginError"></p>
+            </form>
+            <div class="login-footer">
+                <p>Usuarios de prueba:</p>
+                <div class="test-users">
+                    <button onclick="quickLogin('angela@empresa.com')" class="chip">Angela (PM)</button>
+                    <button onclick="quickLogin('roy@empresa.com')" class="chip">Roy (TL)</button>
+                    <button onclick="quickLogin('darwin@empresa.com')" class="chip">Darwin (Dev)</button>
+                    <button onclick="quickLogin('lia@empresa.com')" class="chip">Lia (QA)</button>
+                    <button onclick="quickLogin('jim@empresa.com')" class="chip">Jim (Scrum)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="main-app hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">🚀</div>
+                <h2>AgileTracker</h2>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-view="kanban">
+                    <span class="icon">📋</span>
+                    <span>Tablero Kanban</span>
+                </button>
+                <button class="nav-item" data-view="backlog">
+                    <span class="icon">📥</span>
+                    <span>Backlog</span>
+                </button>
+                <button class="nav-item" data-view="metrics">
+                    <span class="icon">📊</span>
+                    <span>Métricas</span>
+                </button>
+                <button class="nav-item" data-view="timeline">
+                    <span class="icon">📅</span>
+                    <span>Timeline</span>
+                </button>
+                <button class="nav-item" data-view="activity">
+                    <span class="icon">📝</span>
+                    <span>Activity Log</span>
+                </button>
+                <button class="nav-item" data-view="users">
+                    <span class="icon">👥</span>
+                    <span>Usuarios</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info" id="currentUserInfo">
+                    <div class="avatar" id="userAvatar">?</div>
+                    <div class="user-details">
+                        <span class="user-name" id="userName">Usuario</span>
+                        <span class="user-role" id="userRole">Rol</span>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="logout()">
+                    <span class="icon">🚪</span>
+                    <span>Cerrar sesión</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <h1 id="viewTitle">Tablero Kanban</h1>
+                    <div class="ecosystem-filter">
+                        <select id="ecosystemFilter" onchange="filterByEcosystem()">
+                            <option value="all">Todos los equipos</option>
+                            <option value="Motoclick">🏍️ Motoclick</option>
+                            <option value="Nexus">🌐 Nexus</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="openNewTicketModal()" style="margin-left: 16px;">
+                        <span>+ Nuevo Ticket</span>
+                    </button>
+                </div>
+                <div class="top-bar-right">
+                    <!-- Espacio reservado para futuras acciones -->
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <div class="views-container">
+                <!-- Kanban View -->
+                <div id="kanbanView" class="view active">
+                    <div class="kanban-board" id="kanbanBoard">
+                        <!-- Columns will be generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Backlog View -->
+                <div id="backlogView" class="view hidden">
+                    <div class="backlog-container">
+                        <div class="backlog-header">
+                            <h2>📥 Backlog General</h2>
+                            <p>Arrastra para reorganizar las prioridades</p>
+                        </div>
+                        <div class="backlog-list" id="backlogList">
+                            <!-- Backlog items -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics View -->
+                <div id="metricsView" class="view hidden">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <h3>📊 Resumen General</h3>
+                            </div>
+                            <div class="metric-stats" id="generalStats">
+                                <!-- Stats will be populated -->
+                            </div>
+                        </div>
+                        <div class="metric-card wide">
+                            <div class="metric-header">
+                                <h3>📉 Burn-down Chart</h3>
+                                <select id="burndownSprint" onchange="loadBurndownChart()">
+                                    <option value="">Seleccionar Sprint</option>
+                                </select>
+                            </div>
+                            <canvas id="burndownChart"></canvas>
+                        </div>
+                        <div class="metric-card wide">
+                            <div class="metric-header">
+                                <h3>📈 Velocity Chart</h3>
+                            </div>
+                            <canvas id="velocityChart"></canvas>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <h3>🎯 Por Severidad</h3>
+                            </div>
+                            <canvas id="severityChart"></canvas>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <h3>📋 Por Estado</h3>
+                            </div>
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Log View -->
+                <div id="activityView" class="view hidden">
+                    <div class="activity-container">
+                        <div class="activity-header">
+                            <h2>📝 Log de Actividades</h2>
+                            <input type="text" id="activitySearch" placeholder="Buscar en el log..." onkeyup="filterActivityLog()">
+                        </div>
+                        <div class="activity-list" id="activityList">
+                            <!-- Activity items -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline View -->
+                <div id="timelineView" class="view hidden">
+                    <div class="timeline-container">
+                        <div class="timeline-header">
+                            <h2>📅 Timeline y Deadlines</h2>
+                            <p>Seguimiento de entregas y fechas límite</p>
+                        </div>
+                        <div class="timeline-content" id="timelineList">
+                            <!-- Timeline items -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users View -->
+                <div id="usersView" class="view hidden">
+                    <div class="users-container">
+                        <div class="users-header">
+                            <h2>👥 Gestión de Usuarios</h2>
+                            <button class="btn btn-primary" onclick="openNewUserModal()" id="addUserBtn">+ Agregar Usuario</button>
+                        </div>
+                        <div class="users-grid" id="usersList">
+                            <!-- User cards -->
+                        </div>
+                        
+                        <!-- WIP por Usuario -->
+                        <div class="wip-section">
+                            <h3>📊 WIP (Work In Progress) por Usuario</h3>
+                            <div class="wip-grid" id="wipGrid">
+                                <!-- WIP items -->
+                            </div>
+                        </div>
+                        
+                        <!-- Tickets por Usuario -->
+                        <div class="tickets-by-user-section">
+                            <h3>🎫 Tickets Asignados por Usuario</h3>
+                            <p class="section-description">Click en un usuario para ver sus tickets asignados</p>
+                            <div class="tickets-by-user-grid" id="ticketsByUserGrid">
+                                <!-- Se llena dinámicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Ticket Modal -->
+    <div id="ticketModal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeTicketModal()"></div>
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="ticketModalTitle">Nuevo Ticket</h2>
+                <button class="modal-close" onclick="closeTicketModal()">&times;</button>
+            </div>
+            <form id="ticketForm" onsubmit="saveTicket(event)">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ticketTitulo">Título *</label>
+                            <input type="text" id="ticketTitulo" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ticketSeveridad">Severidad</label>
+                            <select id="ticketSeveridad">
+                                <option value="Baja">🟢 Baja</option>
+                                <option value="Media" selected>🟡 Media</option>
+                                <option value="Alta">🟠 Alta</option>
+                                <option value="Urgente">🔴 Urgente</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ticketFechaLimite">Fecha Límite 📅</label>
+                            <input type="date" id="ticketFechaLimite">
+                        </div>
+                        <div class="form-group">
+                            <label for="ticketTurno">Turno de Entrega</label>
+                            <select id="ticketTurno">
+                                <option value="">(Todo el día)</option>
+                                <option value="Mañana">🌅 Mañana (7am - 12pm)</option>
+                                <option value="Tarde">🌇 Tarde (12pm - 5pm)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ticketDescripcion">Descripción</label>
+                        <textarea id="ticketDescripcion" rows="4"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ticketResponsable">Responsable</label>
+                            <select id="ticketResponsable">
+                                <option value="">Sin asignar</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ticketEcosistema">Ecosistema</label>
+                            <select id="ticketEcosistema">
+                                <option value="Motoclick">Motoclick</option>
+                                <option value="Nexus">Nexus</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ticketSprint">Sprint</label>
+                            <select id="ticketSprint">
+                                <option value="">Sin sprint</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ticketPoints">Story Points</label>
+                            <input type="number" id="ticketPoints" min="0" max="21" value="0">
+                        </div>
+                    </div>
+                    
+                    <!-- Estado Section (solo visible al editar) -->
+                    <div class="form-group hidden" id="ticketStatusSection">
+                        <label>Cambiar Estado</label>
+                        <div class="status-selector" id="statusSelector">
+                            <button type="button" class="status-option" data-status="Backlog">📥 Backlog</button>
+                            <button type="button" class="status-option" data-status="Sprint Backlog">📋 Sprint Backlog</button>
+                            <button type="button" class="status-option" data-status="In Progress">🔄 In Progress</button>
+                            <button type="button" class="status-option" data-status="Blocked">🚫 Blocked</button>
+                            <button type="button" class="status-option" data-status="Code Review">👀 Code Review</button>
+                            <button type="button" class="status-option" data-status="Testing">🧪 Testing</button>
+                            <button type="button" class="status-option" data-status="Staging">🎭 Staging</button>
+                            <button type="button" class="status-option" data-status="Completado">✅ Completado</button>
+                            <button type="button" class="status-option cancelled" data-status="Cancelado" id="cancelStatusBtn">❌ Eliminar/Cancelar</button>
+                        </div>
+                        <input type="hidden" id="ticketEstado">
+                    </div>
+                    
+                    <!-- Attachments Section -->
+                    <div class="form-group">
+                        <label>Documentación Adjunta</label>
+                        <div class="attachments-list" id="attachmentsList"></div>
+                        <div class="add-attachment">
+                            <input type="url" id="newAttachmentUrl" placeholder="URL del documento o captura">
+                            <button type="button" class="btn btn-secondary" onclick="addAttachment()">+ Adjuntar</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Activity Log (only shown when editing) -->
+                    <div class="ticket-history hidden" id="ticketHistorySection">
+                        <h3>📝 Historial de Cambios</h3>
+                        <div class="history-list" id="ticketHistory"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeTicketModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="saveTicketBtn">Guardar</button>
+                    <button type="button" class="btn btn-danger hidden" id="cancelTicketBtn" onclick="cancelTicket()">Cancelar Ticket</button>
+                </div>
+                <input type="hidden" id="ticketId">
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Warning Modal -->
+    <div id="warningModal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeWarningModal()"></div>
+        <div class="modal-content modal-sm">
+            <div class="modal-header warning">
+                <h2>⚠️ Advertencia</h2>
+                <button class="modal-close" onclick="closeWarningModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="warningMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeWarningModal()">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div id="userModal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeUserModal()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="userModalTitle">Editar Usuario</h2>
+                <button class="modal-close" onclick="closeUserModal()">&times;</button>
+            </div>
+            <form id="userForm" onsubmit="saveUser(event)">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="userNombre">Nombre *</label>
+                        <input type="text" id="userNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="userEmail">Email *</label>
+                        <input type="email" id="userEmail" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="userRol">Rol</label>
+                            <select id="userRol">
+                                <option value="Developer">Developer</option>
+                                <option value="TL">Tech Lead</option>
+                                <option value="PM">Project Manager</option>
+                                <option value="QA">QA Engineer</option>
+                                <option value="AgileCoach">Agile Coach</option>
+                                <option value="Stakeholder">Stakeholder</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="userEcosistema">Ecosistema</label>
+                            <select id="userEcosistema">
+                                <option value="Motoclick">Motoclick</option>
+                                <option value="Nexus">Nexus</option>
+                                <option value="General">General</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="userActivo" checked> Usuario Activo
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+                <input type="hidden" id="userId">
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/kanban.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
